@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Intérprete IA de Señas Peruanas</title>
+  <style>
+    body {
+      margin: 0;
+      background-color: #001f3f; /* Azul navy */
+      color: white;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #titulo {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    video {
+      width: 60%;
+      max-width: 600px;
+      border: 4px solid white;
+      border-radius: 15px;
+    }
+
+    #seña {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 24px;
+      font-weight: bold;
+      background: rgba(0,0,0,0.5);
+      padding: 10px;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div id="titulo">Intérprete IA de Señas Peruanas</div>
+  
+  <!-- Cámara -->
+  <video id="camara" autoplay playsinline></video>
+
+  <!-- Texto de seña -->
+  <div id="seña">[Aquí aparecerá la seña reconocida]</div>
+
+  <!-- Librerías de Teachable Machine -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.9.0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+
+  <script>
+    const modelURL = "model.json";      // como está en la misma carpeta
+    const metadataURL = "metadata.json";
+
+    let model, webcam, ctx, maxPredictions;
+
+    async function init() {
+      model = await tmImage.load(modelURL, metadataURL);
+      maxPredictions = model.getTotalClasses();
+
+      // Iniciar cámara
+      const flip = true;
+      webcam = new tmImage.Webcam(400, 400, flip);
+      await webcam.setup();
+      await webcam.play();
+      window.requestAnimationFrame(loop);
+
+      document.getElementById("camara").srcObject = webcam.webcam.stream;
+    }
+
+    async function loop() {
+      webcam.update();
+      await predict();
+      window.requestAnimationFrame(loop);
+    }
+
+    async function predict() {
+      const prediction = await model.predict(webcam.canvas);
+      let mejor = prediction[0];
+      for (let i = 1; i < prediction.length; i++) {
+        if (prediction[i].probability > mejor.probability) {
+          mejor = prediction[i];
+        }
+      }
+      document.getElementById("seña").innerText =
+        `Seña: ${mejor.className} (${(mejor.probability * 100).toFixed(2)}%)`;
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Intérprete IA de Señas</title>
+  <style>
+    body {
+      background-color: #000;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background-color: #1E3A8A; /* azul */
+      padding: 20px;
+      font-size: 24px;
+      font-weight: bold;
+      border-bottom: 4px solid beige;
+    }
+    #webcam-container {
+      margin-top: 20px;
+    }
+    video, canvas {
+      border: 4px solid beige;
+      border-radius: 12px;
+      width: 400px;
+      height: 300px;
+    }
+    #label-container {
+      margin-top: 15px;
+      font-size: 22px;
+      font-weight: bold;
+      color: beige;
+    }
+  </style>
+</head>
+<body>
+  <header>🤟 Intérprete IA de Señas Peruanas</header>
+
+  <div id="webcam-container"></div>
+  <div id="label-container">Cargando modelo...</div>
+
+  <!-- Librerías -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+
+  <script>
+    const URL = "./model/"; // La carpeta "model" debe ir en la misma carpeta que index.html
+    let model, webcam, labelContainer, maxPredictions;
+
+    async function init() {
+      const modelURL = URL + "model.json";
+      const metadataURL = URL + "metadata.json";
+
+      // Carga del modelo
+      model = await tmImage.load(modelURL, metadataURL);
+      maxPredictions = model.getTotalClasses();
+
+      // Configuración de la webcam
+      const flip = true;
+      webcam = new tmImage.Webcam(400, 300, flip);
+      await webcam.setup(); // pide permisos de cámara
+      await webcam.play();
+      window.requestAnimationFrame(loop);
+
+      document.getElementById("webcam-container").appendChild(webcam.canvas);
+      labelContainer = document.getElementById("label-container");
+    }
+
+    async function loop() {
+      webcam.update();
+      await predict();
+      window.requestAnimationFrame(loop);
+    }
+
+    async function predict() {
+      const prediction = await model.predict(webcam.canvas);
+      let highest = prediction[0];
+      for (let i = 1; i < prediction.length; i++) {
+        if (prediction[i].probability > highest.probability) {
+          highest = prediction[i];
+        }
+      }
+      labelContainer.innerHTML = "Seña detectada: " + highest.className + 
+        " (" + (highest.probability * 100).toFixed(2) + "%)";
+    }
+
+    init();
+  </script>
+</body>
+</html>
+
